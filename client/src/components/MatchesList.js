@@ -1,4 +1,5 @@
 // client/src/components/MatchesList.js
+import { Link } from "react-router-dom";
 
 function BadgeList({ items, label }) {
   if (!items || items.length === 0) return null;
@@ -55,11 +56,16 @@ function MatchesList({ matches, loading }) {
         {matches.map((m) => (
           <div key={m._id} className="match-card p-3">
             <div className="d-flex justify-content-between gap-3 mb-2">
-              {/* Left: identity */}
+              {/* Left: identity, clickable name */}
               <div>
                 <div className="d-flex align-items-center gap-2 mb-1">
                   <h6 className="mb-0">
-                    {m.user?.name || "Creator"}
+                    <Link
+                      to={`/profile/${m.user?._id}`}
+                      className="text-decoration-none"
+                    >
+                      {m.user?.name || "Creator"}
+                    </Link>
                   </h6>
                   {m.country && (
                     <span className="badge bg-light text-dark border">

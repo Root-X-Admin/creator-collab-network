@@ -53,6 +53,10 @@ const creatorProfileSchema = new mongoose.Schema(
       twitter: String,
       other: String,
     },
+    
+    // ✅ new fields
+    avatarUrl: String, // profile picture
+    bannerUrl: String, // cover / banner image
   },
   { timestamps: true }
 );

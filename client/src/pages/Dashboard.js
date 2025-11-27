@@ -4,10 +4,12 @@ import { AuthContext } from "../context/AuthContext";
 import api from "../api/axios";
 import ProfileForm from "../components/ProfileForm";
 import MatchesList from "../components/MatchesList";
+import { useNavigate } from "react-router-dom"; // ✅ new
+
 
 function Dashboard() {
   const { user} = useContext(AuthContext);
-
+  const navigate = useNavigate(); // ✅
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -61,7 +63,11 @@ function Dashboard() {
     try {
       const res = await api.post("/api/profile", payload);
       setProfile(res.data.profile);
-      loadMatches(); // refresh matches after profile update
+      loadMatches();
+      // ✅ After saving, go to my public profile
+      if (user?.id) {
+        navigate(`/profile/${user.id}`);
+      }
     } catch (err) {
       setProfileError(
         err.response?.data?.message || "Could not save your profile."
@@ -70,6 +76,7 @@ function Dashboard() {
       setProfileSaving(false);
     }
   };
+
 
   // Simple profile completion score for UX
   const profileCompletion = useMemo(() => {

@@ -4,6 +4,7 @@ const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const dotenv = require("dotenv");
 const connectDB = require("./config/db");
+const path = require("path");
 
 
 dotenv.config();
@@ -30,9 +31,18 @@ app.get("/", (req, res) => {
 
 const authRoutes = require("./routes/authRoutes");
 const profileRoutes = require("./routes/profileRoutes");
+const collabRoutes = require("./routes/collabRoutes");
+const messageRoutes = require("./routes/messageRoutes"); // ✅ new
+const uploadRoutes = require("./routes/uploadRoutes");
+
 
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
+app.use("/api/collabs", collabRoutes);
+app.use("/api/messages", messageRoutes); // ✅ new
+app.use("/api/upload", uploadRoutes); // ✅ new
+// Serve uploaded images
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 
 const PORT = process.env.PORT || 5000;

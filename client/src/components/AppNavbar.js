@@ -30,22 +30,22 @@ function AppNavbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // inside AppNavbar component
   const handleProfileClick = () => {
     setOpen(false);
-    navigate("/dashboard"); // or a dedicated /profile later
+    navigate(`/profile/${user.id}`); // go to my profile
   };
 
   const handleSettingsClick = () => {
     setOpen(false);
-    // placeholder route for future settings page
-    navigate("/dashboard"); 
+    navigate("/dashboard"); // placeholder for future settings page
   };
 
   const handleNotificationsClick = () => {
     setOpen(false);
-    // placeholder route for future notifications page
-    navigate("/dashboard");
+    navigate("/collabs"); // collab center
   };
+
 
   return (
     <nav className="navbar fixed-top app-navbar">

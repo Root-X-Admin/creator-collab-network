@@ -2,6 +2,7 @@
 const express = require("express");
 const { protect } = require("../middleware/authMiddleware");
 const CreatorProfile = require("../models/CreatorProfile");
+const User = require("../models/User"); // ✅ import User
 
 const router = express.Router();
 
@@ -12,6 +13,30 @@ router.get("/me", protect, async (req, res) => {
     res.json({ profile });
   } catch (err) {
     console.error("Get profile error:", err.message);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// ✅ NEW: GET /api/profile/user/:userId - view another creator's profile
+router.get("/user/:userId", protect, async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const user = await User.findById(userId).select("name email");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const profile = await CreatorProfile.findOne({ user: userId });
+    if (!profile) {
+      return res
+        .status(404)
+        .json({ message: "Profile not found for this user" });
+    }
+
+    res.json({ user, profile });
+  } catch (err) {
+    console.error("Get user profile error:", err.message);
     res.status(500).json({ message: "Server error" });
   }
 });

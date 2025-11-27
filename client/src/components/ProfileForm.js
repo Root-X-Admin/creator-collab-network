@@ -1,5 +1,6 @@
 // client/src/components/ProfileForm.js
 import { useEffect, useState } from "react";
+import api from "../api/axios";
 
 const arrToString = (arr) => (Array.isArray(arr) ? arr.join(", ") : "");
 
@@ -25,7 +26,13 @@ function ProfileForm({ profile, onSave, saving }) {
     tiktok: "",
     twitter: "",
     other: "",
+    avatarUrl: "",
+    bannerUrl: "",
   });
+
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [bannerFile, setBannerFile] = useState(null);
+  const [uploadError, setUploadError] = useState("");
 
   // when profile data comes from API, fill the form
   useEffect(() => {
@@ -46,6 +53,8 @@ function ProfileForm({ profile, onSave, saving }) {
       tiktok: profile.socialLinks?.tiktok || "",
       twitter: profile.socialLinks?.twitter || "",
       other: profile.socialLinks?.other || "",
+      avatarUrl: profile.avatarUrl || "",
+      bannerUrl: profile.bannerUrl || "",
     });
   }, [profile]);
 
@@ -54,37 +63,89 @@ function ProfileForm({ profile, onSave, saving }) {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    const payload = {
-      bio: form.bio,
-      niche: stringToArr(form.niche),
-      contentTypes: stringToArr(form.contentTypes),
-      platforms: stringToArr(form.platforms),
-      followerRange: form.followerRange,
-      avgViewsRange: form.avgViewsRange,
-      languages: stringToArr(form.languages),
-      country: form.country,
-      city: form.city,
-      socialLinks: {
-        youtube: form.youtube || undefined,
-        instagram: form.instagram || undefined,
-        tiktok: form.tiktok || undefined,
-        twitter: form.twitter || undefined,
-        other: form.other || undefined,
-      },
-    };
-
-    onSave(payload);
+  const handleAvatarChange = (e) => {
+    const file = e.target.files?.[0];
+    setAvatarFile(file || null);
   };
+
+  const handleBannerChange = (e) => {
+    const file = e.target.files?.[0];
+    setBannerFile(file || null);
+  };
+
+  const uploadImage = async (file, type) => {
+    if (!file) return null;
+    const formData = new FormData();
+    formData.append("image", file);
+    const endpoint = type === "avatar" ? "/api/upload/avatar" : "/api/upload/banner";
+    const res = await api.post(endpoint, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data.url;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setUploadError("");
+
+    try {
+      let avatarUrl = form.avatarUrl;
+      let bannerUrl = form.bannerUrl;
+
+      // If new files selected, upload them
+      if (avatarFile) {
+        const url = await uploadImage(avatarFile, "avatar");
+        avatarUrl = url;
+      }
+      if (bannerFile) {
+        const url = await uploadImage(bannerFile, "banner");
+        bannerUrl = url;
+      }
+
+      const payload = {
+        bio: form.bio,
+        niche: stringToArr(form.niche),
+        contentTypes: stringToArr(form.contentTypes),
+        platforms: stringToArr(form.platforms),
+        followerRange: form.followerRange,
+        avgViewsRange: form.avgViewsRange,
+        languages: stringToArr(form.languages),
+        country: form.country,
+        city: form.city,
+        socialLinks: {
+          youtube: form.youtube || undefined,
+          instagram: form.instagram || undefined,
+          tiktok: form.tiktok || undefined,
+          twitter: form.twitter || undefined,
+          other: form.other || undefined,
+        },
+        avatarUrl,
+        bannerUrl,
+      };
+
+      await onSave(payload);
+    } catch (err) {
+      console.error("Profile save / upload error", err);
+      setUploadError("Could not upload images or save your profile.");
+    }
+  };
+
+  const avatarPreview = avatarFile
+    ? URL.createObjectURL(avatarFile)
+    : form.avatarUrl || "";
+  const bannerPreview = bannerFile
+    ? URL.createObjectURL(bannerFile)
+    : form.bannerUrl || "";
 
   return (
     <form onSubmit={handleSubmit}>
       {/* Header */}
       <div className="d-flex justify-content-between align-items-start mb-3">
         <div>
-          <div className="app-chip app-chip-muted mb-1" style={{ fontSize: "0.78rem" }}>
+          <div
+            className="app-chip app-chip-muted mb-1"
+            style={{ fontSize: "0.78rem" }}
+          >
             Profile basics
           </div>
           <h5 className="mb-1">Your creator profile</h5>
@@ -94,13 +155,81 @@ function ProfileForm({ profile, onSave, saving }) {
         </div>
       </div>
 
-      {/* Identity & niche */}
+      {/* Avatar + banner */}
+      <div className="mb-3">
+        <label className="form-label">Profile visuals</label>
+        <div className="text-helper mb-2">
+          Add a profile picture and a banner so other creators can instantly
+          recognize you. Square for avatar, wide for banner.
+        </div>
+
+        <div className="mb-2">
+          <small className="text-helper d-block mb-1">Profile picture</small>
+          <div className="d-flex align-items-center gap-3">
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: "999px",
+                backgroundColor: "#e5e7eb",
+                backgroundImage: avatarPreview
+                  ? `url(${avatarPreview})`
+                  : "none",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                flexShrink: 0,
+              }}
+            />
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="form-control"
+              style={{ maxWidth: "60%" }}
+            />
+          </div>
+        </div>
+
+        <div className="mb-2">
+          <small className="text-helper d-block mb-1">Banner image</small>
+          {bannerPreview && (
+            <div
+              className="mb-2"
+              style={{
+                borderRadius: 12,
+                overflow: "hidden",
+                border: "1px dashed #e5e7eb",
+              }}
+            >
+              <div
+                style={{
+                  width: "100%",
+                  height: 120,
+                  backgroundImage: `url(${bannerPreview})`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                }}
+              />
+            </div>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleBannerChange}
+            className="form-control"
+          />
+        </div>
+
+        {uploadError && (
+          <div className="alert alert-danger py-2 mt-2">{uploadError}</div>
+        )}
+      </div>
+
+      {/* Bio */}
       <div className="mb-3">
         <label className="form-label d-flex justify-content-between">
           <span>Short bio</span>
-          <span className="text-helper">
-            {form.bio.length}/220
-          </span>
+          <span className="text-helper">{form.bio.length}/220</span>
         </label>
         <textarea
           className="form-control"
@@ -116,6 +245,7 @@ function ProfileForm({ profile, onSave, saving }) {
         </div>
       </div>
 
+      {/* Niche */}
       <div className="mb-3">
         <label className="form-label">
           Niche(s){" "}
@@ -130,10 +260,12 @@ function ProfileForm({ profile, onSave, saving }) {
           placeholder="fitness, nutrition, productivity, gaming, web dev, cybersecurity"
         />
         <div className="text-helper mt-1">
-          2–4 clear niches work best. Think about what another creator would search for.
+          2–4 clear niches work best. Think about what another creator would
+          search for.
         </div>
       </div>
 
+      {/* Content types */}
       <div className="mb-3">
         <label className="form-label">
           Content types{" "}
@@ -152,6 +284,7 @@ function ProfileForm({ profile, onSave, saving }) {
         </div>
       </div>
 
+      {/* Platforms */}
       <div className="mb-3">
         <label className="form-label">
           Platforms{" "}
@@ -175,9 +308,7 @@ function ProfileForm({ profile, onSave, saving }) {
       {/* Audience & reach */}
       <div className="row">
         <div className="col-md-6 mb-3">
-          <label className="form-label d-block">
-            Follower range
-          </label>
+          <label className="form-label d-block">Follower range</label>
           <select
             className="form-select"
             name="followerRange"
@@ -195,9 +326,7 @@ function ProfileForm({ profile, onSave, saving }) {
           </div>
         </div>
         <div className="col-md-6 mb-3">
-          <label className="form-label d-block">
-            Average views range
-          </label>
+          <label className="form-label d-block">Average views range</label>
           <select
             className="form-select"
             name="avgViewsRange"
@@ -233,7 +362,8 @@ function ProfileForm({ profile, onSave, saving }) {
           placeholder="English, Hindi, Marathi"
         />
         <div className="text-helper mt-1">
-          We use this to match you with creators whose audience can understand you.
+          We use this to match you with creators whose audience can understand
+          you.
         </div>
       </div>
 
