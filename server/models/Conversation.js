@@ -16,6 +16,12 @@ const conversationSchema = new mongoose.Schema(
       required: true,
       unique: true, // one conversation per collab
     },
+    typingBy: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
   { timestamps: true }
 );

@@ -16,10 +16,34 @@ function CollabChatPage() {
   const [error, setError] = useState("");
   const [content, setContent] = useState("");
 
-  const bottomRef = useRef(null);
+  const [isTypingSelf, setIsTypingSelf] = useState(false);
 
-  const fetchMessages = async () => {
-    setLoading(true);
+  const bottomRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
+
+  const myId = user?.id;
+
+  const otherUser =
+    collab && myId
+      ? String(collab.from._id) === String(myId)
+        ? collab.to
+        : collab.from
+      : null;
+
+  const formatTime = (iso) => {
+    try {
+      return new Date(iso).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return "";
+    }
+  };
+
+  const fetchMessages = async (withLoading = true) => {
+    if (!collabId) return;
+    if (withLoading) setLoading(true);
     setError("");
     try {
       const res = await api.get(`/api/messages/collab/${collabId}`);
@@ -32,14 +56,18 @@ function CollabChatPage() {
           "Could not load messages for this collaboration."
       );
     } finally {
-      setLoading(false);
+      if (withLoading) setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (collabId) {
-      fetchMessages();
-    }
+    fetchMessages(true);
+    // simple polling for new messages / read status / typing
+    const interval = setInterval(() => {
+      fetchMessages(false);
+    }, 4000);
+
+    return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collabId]);
 
@@ -48,6 +76,37 @@ function CollabChatPage() {
       bottomRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages]);
+
+  const sendTypingStatus = async (isTyping) => {
+    try {
+      await api.post(`/api/messages/collab/${collabId}/typing`, { isTyping });
+    } catch {
+      // ignore typing errors
+    }
+  };
+
+  const handleContentChange = (e) => {
+    const value = e.target.value;
+    setContent(value);
+
+    if (!conversation) return;
+
+    // start typing
+    if (!isTypingSelf && value.trim().length > 0) {
+      setIsTypingSelf(true);
+      sendTypingStatus(true);
+    }
+
+    // reset timer
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    typingTimeoutRef.current = setTimeout(() => {
+      setIsTypingSelf(false);
+      sendTypingStatus(false);
+    }, 1500);
+  };
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -59,6 +118,9 @@ function CollabChatPage() {
       });
       setMessages((prev) => [...prev, res.data.message]);
       setContent("");
+      // stop typing status when sending
+      setIsTypingSelf(false);
+      sendTypingStatus(false);
     } catch (err) {
       setError(
         err.response?.data?.message || "Could not send your message."
@@ -68,18 +130,15 @@ function CollabChatPage() {
     }
   };
 
-  const myId = user?.id;
-
-  const otherUser =
-    collab && myId
-      ? String(collab.from._id) === String(myId)
-        ? collab.to
-        : collab.from
-      : null;
+  const otherIsTyping =
+    otherUser &&
+    conversation?.typingBy?.some(
+      (u) => String(u._id) === String(otherUser._id)
+    );
 
   return (
     <div className="container py-4">
-      {loading ? (
+      {loading && !messages.length && !error ? (
         <p className="text-helper">Loading collaboration chat…</p>
       ) : error ? (
         <div className="app-card p-4">
@@ -107,7 +166,14 @@ function CollabChatPage() {
           </div>
 
           {/* Chat area */}
-          <div className="app-card" style={{ height: "70vh", display: "flex", flexDirection: "column" }}>
+          <div
+            className="app-card"
+            style={{
+              height: "70vh",
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
             <div
               className="card-body"
               style={{
@@ -123,6 +189,19 @@ function CollabChatPage() {
               ) : (
                 messages.map((m) => {
                   const isMine = String(m.sender._id) === String(myId);
+
+                  let ticks = "";
+                  if (isMine && otherUser) {
+                    const readByIds = (m.readBy || []).map((u) =>
+                      String(u._id)
+                    );
+                    if (readByIds.includes(String(otherUser._id))) {
+                      ticks = "✓✓"; // seen by other
+                    } else {
+                      ticks = "✓"; // sent, not yet seen
+                    }
+                  }
+
                   return (
                     <div
                       key={m._id}
@@ -146,12 +225,19 @@ function CollabChatPage() {
                           </small>
                         )}
                         <div style={{ fontSize: "0.9rem" }}>{m.content}</div>
-                        <small
-                          className="d-block text-helper mt-1"
-                          style={{ opacity: 0.8 }}
+                        <div
+                          style={{
+                            fontSize: "0.75rem",
+                            display: "flex",
+                            justifyContent: "flex-end",
+                            gap: 4,
+                            marginTop: 2,
+                            opacity: 0.85,
+                          }}
                         >
-                          {new Date(m.createdAt).toLocaleString()}
-                        </small>
+                          <span>{formatTime(m.createdAt)}</span>
+                          {isMine && <span>{ticks}</span>}
+                        </div>
                       </div>
                     </div>
                   );
@@ -159,6 +245,16 @@ function CollabChatPage() {
               )}
               <div ref={bottomRef} />
             </div>
+
+            {/* Typing indicator */}
+            {otherIsTyping && (
+              <div
+                className="px-3 pb-2 text-helper"
+                style={{ fontSize: "0.8rem" }}
+              >
+                {otherUser?.name || "Creator"} is typing…
+              </div>
+            )}
 
             {/* Input */}
             <div className="border-top p-3">
@@ -170,7 +266,7 @@ function CollabChatPage() {
                   className="form-control"
                   rows={1}
                   value={content}
-                  onChange={(e) => setContent(e.target.value)}
+                  onChange={handleContentChange}
                   placeholder="Type your message…"
                   style={{ resize: "none" }}
                 />

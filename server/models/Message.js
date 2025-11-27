@@ -18,6 +18,12 @@ const messageSchema = new mongoose.Schema(
       required: true,
       maxlength: 2000,
     },
+    readBy: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
   { timestamps: true }
 );
