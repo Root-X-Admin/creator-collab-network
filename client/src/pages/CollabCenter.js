@@ -71,7 +71,6 @@ function CollabCenter() {
     const acceptedOutgoing = outgoing.filter((r) => r.status === "accepted");
     const merged = [...acceptedIncoming, ...acceptedOutgoing];
 
-    // map into a normalized structure: { _id, otherUser, direction, createdAt }
     return merged.map((r) => {
       let otherUser;
       let direction;
@@ -240,8 +239,9 @@ function CollabCenter() {
 
                           {r.status === "accepted" && (
                             <div className="mt-2">
+                              {/* 🔁 open this collab directly in /messages */}
                               <Link
-                                to={`/collabs/${r._id}/chat`}
+                                to={`/messages?collabId=${r._id}`}
                                 className="btn btn-sm btn-outline-primary"
                               >
                                 Open chat
@@ -319,8 +319,9 @@ function CollabCenter() {
 
                           {r.status === "accepted" && (
                             <div className="mt-2">
+                              {/* 🔁 open this collab directly in /messages */}
                               <Link
-                                to={`/collabs/${r._id}/chat`}
+                                to={`/messages?collabId=${r._id}`}
                                 className="btn btn-sm btn-outline-primary"
                               >
                                 Open chat
@@ -338,7 +339,7 @@ function CollabCenter() {
                 <div className="app-card p-3">
                   <h6 className="mb-2">Make your requests stand out</h6>
                   <ul className="text-helper mb-0">
-                    <li>Mention a specific idea, not just &quot;let&apos;s collab&quot;.</li>
+                    <li>Mention a specific idea, not just “let&apos;s collab”.</li>
                     <li>Explain why their content fits well with yours.</li>
                     <li>Keep messages short, clear, and respectful.</li>
                   </ul>
@@ -400,8 +401,9 @@ function CollabCenter() {
                           )}
 
                           <div className="mt-1">
+                            {/* 🔁 open this collab directly in /messages */}
                             <Link
-                              to={`/collabs/${c._id}/chat`}
+                              to={`/messages?collabId=${c._id}`}
                               className="btn btn-sm btn-outline-primary me-2"
                             >
                               Open chat

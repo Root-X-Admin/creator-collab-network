@@ -76,8 +76,7 @@ function AppNavbar() {
   };
 
   const handleMessagesClick = () => {
-    // for now, messages overview is Collab center with chats
-    navigate("/collabs");
+    navigate("/messages");
   };
 
   const firstName = user?.name?.split(" ")[0] || "Creator";

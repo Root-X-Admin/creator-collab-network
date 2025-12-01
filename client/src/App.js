@@ -1,3 +1,4 @@
+// client/src/App.js
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
@@ -7,58 +8,66 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AppNavbar from "./components/AppNavbar";
 import ProfilePage from "./pages/ProfilePage";
 import CollabCenter from "./pages/CollabCenter";
-import CollabChatPage from "./pages/CollabChatPage"; // ✅ new
+import CollabChatPage from "./pages/CollabChatPage";
+import MessagesPage from "./pages/MessagesPage";
 
 function App() {
   return (
     <Router>
-      <div className="app-shell">
-        <AppNavbar />
-        <main className="app-main">
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+      <AppNavbar />
+      {/* main content area, with top padding to clear the fixed navbar */}
+      <main className="app-main-content">
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
 
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
 
-            <Route
-              path="/profile/:userId"
-              element={
-                <ProtectedRoute>
-                  <ProfilePage />
-                </ProtectedRoute>
-              }
-            />
+          <Route
+            path="/collabs"
+            element={
+              <ProtectedRoute>
+                <CollabCenter />
+              </ProtectedRoute>
+            }
+          />
 
-            <Route
-              path="/collabs"
-              element={
-                <ProtectedRoute>
-                  <CollabCenter />
-                </ProtectedRoute>
-              }
-            />
+          <Route
+            path="/collabs/:collabId/chat"
+            element={
+              <ProtectedRoute>
+                <CollabChatPage />
+              </ProtectedRoute>
+            }
+          />
 
-            {/* Chat for a specific collaboration */}
-            <Route
-              path="/collabs/:collabId/chat"
-              element={
-                <ProtectedRoute>
-                  <CollabChatPage />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </main>
-      </div>
+          <Route
+            path="/profile/:userId"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/messages"
+            element={
+              <ProtectedRoute>
+                <MessagesPage />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </main>
     </Router>
   );
 }
